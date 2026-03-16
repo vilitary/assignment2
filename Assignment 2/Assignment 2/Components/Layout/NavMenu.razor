@@ -1,0 +1,68 @@
+﻿@inject NavigationManager Navigation
+@inject AppState AppState
+@inject GalleryDataAccess.Services.AuthService AuthService
+
+<div class="top-row ps-3 navbar navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand text-white" href="/">Library Management</a>
+    </div>
+</div>
+
+<div class="p-3 bg-dark text-white" style="min-height: 100vh;">
+    <nav class="nav flex-column">
+
+        <NavLink class="nav-link text-white" href="/" Match="NavLinkMatch.All">
+            Home
+        </NavLink>
+
+        <NavLink class="nav-link text-white" href="/login">
+            Login
+        </NavLink>
+
+        @if (AppState.IsStudent)
+        {
+            <NavLink class="nav-link text-white" href="/students/searchbooks">
+                Search Books
+            </NavLink>
+
+            <NavLink class="nav-link text-white" href="/students/myborrowbooks">
+                My Borrow Books
+            </NavLink>
+        }
+
+        @if (AppState.IsAdmin)
+        {
+            <NavLink class="nav-link text-white" href="/admin/books">
+                Book Management
+            </NavLink>
+
+            <NavLink class="nav-link text-white" href="/admin/borrowstatus">
+                Borrow Status
+            </NavLink>
+        }
+
+        @if (AppState.IsLoggedIn)
+        {
+            <hr />
+            <div class="small mb-2">
+                <div><b>@AppState.CurrentUser?.FullName</b></div>
+                <div>Role: @AppState.CurrentUser?.Role</div>
+            </div>
+
+            <button class="btn btn-danger btn-sm" @onclick="Logout">Logout</button>
+        }
+    </nav>
+</div>
+
+@code {
+    private async Task Logout()
+    {
+        if (AppState.CurrentSession != null)
+        {
+            await AuthService.LogoutAsync(AppState.CurrentSession);
+        }
+
+        AppState.Clear();
+        Navigation.NavigateTo("/login");
+    }
+}

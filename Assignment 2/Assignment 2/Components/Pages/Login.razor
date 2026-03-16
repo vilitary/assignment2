@@ -1,0 +1,96 @@
+﻿@page "/login"
+@rendermode InteractiveServer
+@inject GalleryDataAccess.Services.AuthService AuthService
+@inject AppState AppState
+@inject NavigationManager Navigation
+
+<PageTitle>Login</PageTitle>
+
+<h3>Login</h3>
+
+<div class="mb-3">
+    <label>Email</label>
+    <input class="form-control" @bind="email" />
+</div>
+
+<div class="mb-3">
+    <label>Password</label>
+    <input class="form-control" type="password" @bind="password" />
+</div>
+
+<button class="btn btn-primary" @onclick="HandleLogin">Login</button>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <p class="text-danger mt-2">@message</p>
+}
+@* 
+@code {
+    private string email = "";
+    private string password = "";
+    private string message = "";
+
+    private async Task HandleLogin()
+    {
+        message = "Button clicked";
+
+        var result = await AuthService.LoginAsync(email, password);
+
+        if (!result.Success)
+        {
+            message = result.Message;
+            return;
+        }
+
+        AppState.CurrentUser = result.User;
+        AppState.CurrentSession = result.Session;
+
+        if (AppState.IsAdmin)
+        {
+            Navigation.NavigateTo("/admin/books", true);
+        }
+        else if (AppState.IsStudent)
+        {
+            Navigation.NavigateTo("/students/searchbooks", true);
+        }
+    }
+} *@
+@code {
+    private string email = "";
+    private string password = "";
+    private string message = "";
+
+    private async Task HandleLogin()
+    {
+        try
+        {
+            message = "Button clicked";
+
+            var result = await AuthService.LoginAsync(email, password);
+
+            if (!result.Success)
+            {
+                message = result.Message;
+                return;
+            }
+
+            AppState.CurrentUser = result.User;
+            AppState.CurrentSession = result.Session;
+
+            message = $"Login success - Role: {AppState.CurrentUser?.Role}";
+
+            if (AppState.IsAdmin)
+            {
+                Navigation.NavigateTo("/Admin/Books");
+            }
+            else if (AppState.IsStudent)
+            {
+                Navigation.NavigateTo("/Students/SearchBooks");
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"ERROR: {ex.Message}";
+        }
+    }
+}

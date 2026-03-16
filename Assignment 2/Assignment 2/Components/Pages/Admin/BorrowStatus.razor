@@ -1,0 +1,74 @@
+﻿@page "/admin/borrowstatus"
+@rendermode InteractiveServer
+@inject GalleryDataAccess.Services.BorrowService BorrowService
+@inject AppState AppState
+@inject NavigationManager Navigation
+
+<PageTitle>Borrow Status</PageTitle>
+
+@if (!isAllowed)
+{
+    <p>Checking permission...</p>
+}
+else
+{
+    <h3>Borrow Status</h3>
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Student</th>
+                <th>Book</th>
+                <th>Borrow Date</th>
+                <th>Due Date</th>
+                <th>Returned</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in records)
+            {
+                <tr>
+                    <td>@item.User?.FullName</td>
+                    <td>@item.Book?.Title</td>
+                    <td>@item.BorrowDate.ToString("dd/MM/yyyy")</td>
+                    <td>@item.DueDate.ToString("dd/MM/yyyy")</td>
+                    <td>@(item.Returned ? "Yes" : "No")</td>
+                    <td>
+                        @if (!item.Returned && item.DueDate < DateTime.Now)
+                        {
+                            <span class="text-danger">Overdue</span>
+                        }
+                        else
+                        {
+                            <span>Normal</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private bool isAllowed = false;
+    private List<GalleryBusiness.Models.BorrowRecord> records = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AppState.IsLoggedIn)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        if (!AppState.IsAdmin)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        isAllowed = true;
+        records = await BorrowService.GetAllRecordsAsync();
+    }
+}

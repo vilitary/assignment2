@@ -1,0 +1,65 @@
+﻿@page "/students/myborrowbooks"
+@rendermode InteractiveServer
+@inject GalleryDataAccess.Services.BorrowService BorrowService
+@inject AppState AppState
+@inject NavigationManager Navigation
+
+<PageTitle>My Borrow Books</PageTitle>
+
+@if (!isAllowed)
+{
+    <p>Checking permission...</p>
+}
+else
+{
+    <h3>My Borrow Books</h3>
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Book</th>
+                <th>Borrow Date</th>
+                <th>Due Date</th>
+                <th>Returned</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in records)
+            {
+                <tr>
+                    <td>@item.Book?.Title</td>
+                    <td>@item.BorrowDate.ToString("dd/MM/yyyy")</td>
+                    <td>@item.DueDate.ToString("dd/MM/yyyy")</td>
+                    <td>@(item.Returned ? "Yes" : "No")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private bool isAllowed = false;
+    private List<GalleryBusiness.Models.BorrowRecord> records = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AppState.IsLoggedIn)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        if (!AppState.IsStudent)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        isAllowed = true;
+
+        if (AppState.CurrentUser != null)
+        {
+            records = await BorrowService.GetRecordsByUserAsync(AppState.CurrentUser.ID);
+        }
+    }
+}

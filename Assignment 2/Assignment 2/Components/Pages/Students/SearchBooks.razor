@@ -1,0 +1,140 @@
+﻿@page "/students/searchbooks"
+@rendermode InteractiveServer
+@inject GalleryDataAccess.Services.BookService BookService
+@inject GalleryDataAccess.Services.BorrowService BorrowService
+@inject AppState AppState
+@inject NavigationManager Navigation
+
+<PageTitle>Search Books</PageTitle>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <p class="text-danger">@errorMessage</p>
+}
+else if (!isAllowed)
+{
+    <p>Checking permission...</p>
+}
+else
+{
+    <h3>Search Books</h3>
+
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <input class="form-control" placeholder="Search by title" @bind="title" />
+        </div>
+        <div class="col-md-4">
+            <input class="form-control" placeholder="Search by author" @bind="author" />
+        </div>
+        <div class="col-md-4">
+            <input class="form-control" placeholder="Search by category" @bind="category" />
+        </div>
+    </div>
+
+    <button class="btn btn-primary mb-3" @onclick="HandleSearch">Search</button>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <p class="text-info">@message</p>
+    }
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Category</th>
+                <th>ISBN</th>
+                <th>Quantity</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var book in books)
+            {
+                <tr>
+                    <td>@book.Title</td>
+                    <td>@book.Author</td>
+                    <td>@book.Category</td>
+                    <td>@book.ISBN</td>
+                    <td>@book.Quantity</td>
+                    <td>
+                        <button class="btn btn-success btn-sm" @onclick="() => BorrowBook(book.ID)">
+                            Borrow
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private bool isAllowed = false;
+    private string? title;
+    private string? author;
+    private string? category;
+    private string message = "";
+    private string errorMessage = "";
+    private List<GalleryBusiness.Models.Book> books = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            if (!AppState.IsLoggedIn)
+            {
+                errorMessage = "Bạn chưa đăng nhập.";
+                return;
+            }
+
+            if (!AppState.IsStudent)
+            {
+                errorMessage = "Bạn không phải Student.";
+                return;
+            }
+
+            isAllowed = true;
+            books = await BookService.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"SearchBooks lỗi: {ex.Message}";
+        }
+    }
+
+    private async Task HandleSearch()
+    {
+        try
+        {
+            books = await BookService.SearchAsync(title, author, category);
+
+            if (books.Count == 0)
+                message = "No books found.";
+            else
+                message = "";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Search lỗi: {ex.Message}";
+        }
+    }
+
+    private async Task BorrowBook(int bookId)
+    {
+        try
+        {
+            if (AppState.CurrentUser == null)
+                return;
+
+            var result = await BorrowService.BorrowBookAsync(AppState.CurrentUser.ID, bookId);
+            message = result.Message;
+
+            books = await BookService.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Borrow lỗi: {ex.Message}";
+        }
+    }
+}

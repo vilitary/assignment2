@@ -1,0 +1,199 @@
+﻿@page "/admin/books"
+@rendermode InteractiveServer
+@inject GalleryDataAccess.Services.BookService BookService
+@inject AppState AppState
+@inject NavigationManager Navigation
+
+<PageTitle>Book Management</PageTitle>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <p class="text-danger">@errorMessage</p>
+}
+else if (!isAllowed)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <h3>Book Management</h3>
+
+    <div class="card p-3 mb-4">
+        <h5>@(isEdit ? "Edit Book" : "Add New Book")</h5>
+
+        <div class="mb-2">
+            <label>Title</label>
+            <input class="form-control" @bind="bookModel.Title" />
+        </div>
+
+        <div class="mb-2">
+            <label>Author</label>
+            <input class="form-control" @bind="bookModel.Author" />
+        </div>
+
+        <div class="mb-2">
+            <label>Category</label>
+            <input class="form-control" @bind="bookModel.Category" />
+        </div>
+
+        <div class="mb-2">
+            <label>ISBN</label>
+            <input class="form-control" @bind="bookModel.ISBN" />
+        </div>
+
+        <div class="mb-2">
+            <label>Quantity</label>
+            <input class="form-control" type="number" @bind="bookModel.Quantity" />
+        </div>
+
+        <button class="btn btn-primary" @onclick="SaveBook">
+            @(isEdit ? "Update" : "Add")
+        </button>
+
+        <button class="btn btn-secondary ms-2" @onclick="ResetForm">
+            Clear
+        </button>
+
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <p class="mt-2 text-info">@message</p>
+        }
+    </div>
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Category</th>
+                <th>ISBN</th>
+                <th>Quantity</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var book in books)
+            {
+                <tr>
+                    <td>@book.ID</td>
+                    <td>@book.Title</td>
+                    <td>@book.Author</td>
+                    <td>@book.Category</td>
+                    <td>@book.ISBN</td>
+                    <td>@book.Quantity</td>
+                    <td>
+                        <button class="btn btn-warning btn-sm me-2" @onclick="() => EditBook(book)">
+                            Edit
+                        </button>
+                        <button class="btn btn-danger btn-sm" @onclick="() => DeleteBook(book.ID)">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private bool isAllowed = false;
+    private bool isEdit = false;
+    private string errorMessage = "";
+    private string message = "";
+
+    private List<GalleryBusiness.Models.Book> books = new();
+    private GalleryBusiness.Models.Book bookModel = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            if (!AppState.IsLoggedIn)
+            {
+                Navigation.NavigateTo("/login");
+                return;
+            }
+
+            if (!AppState.IsAdmin)
+            {
+                Navigation.NavigateTo("/login");
+                return;
+            }
+
+            isAllowed = true;
+            await LoadBooks();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Books page error: {ex.Message}";
+        }
+    }
+
+    private async Task LoadBooks()
+    {
+        books = await BookService.GetAllAsync();
+    }
+
+    private async Task SaveBook()
+    {
+        try
+        {
+            (bool Success, string Message) result;
+
+            if (isEdit)
+                result = await BookService.UpdateBookAsync(bookModel);
+            else
+                result = await BookService.AddBookAsync(bookModel);
+
+            message = result.Message;
+
+            if (result.Success)
+            {
+                ResetForm();
+                await LoadBooks();
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Save error: {ex.Message}";
+        }
+    }
+
+    private void EditBook(GalleryBusiness.Models.Book book)
+    {
+        bookModel = new GalleryBusiness.Models.Book
+        {
+            ID = book.ID,
+            Title = book.Title,
+            Author = book.Author,
+            Category = book.Category,
+            ISBN = book.ISBN,
+            Quantity = book.Quantity
+        };
+
+        isEdit = true;
+        message = "";
+    }
+
+    private async Task DeleteBook(int id)
+    {
+        try
+        {
+            var result = await BookService.DeleteBookAsync(id);
+            message = result.Message;
+            await LoadBooks();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Delete error: {ex.Message}";
+        }
+    }
+
+    private void ResetForm()
+    {
+        bookModel = new GalleryBusiness.Models.Book();
+        isEdit = false;
+        message = "";
+    }
+}
